@@ -85,7 +85,7 @@ func (api *IP2CAPI) CheckWithContext(ctx context.Context, ipAddress string) (*Ch
 		return nil, ErrDoRequest(err)
 	}
 
-	fields := strings.Split(string(resp.Bytes()), ";")
+	fields := strings.SplitN(strings.TrimSpace(string(resp.Bytes())), ";", 4)
 	if len(fields) < 4 {
 		return nil, ErrBadFormat
 	}
