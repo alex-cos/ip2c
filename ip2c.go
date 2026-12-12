@@ -55,16 +55,25 @@ func (api *IP2CAPI) Check(ipAddress string) (*CheckResponseAPI, error) {
 	return api.CheckWithContext(context.Background(), ipAddress)
 }
 
+// CheckWithContext looks up the country of an IPv4 address.
+// IPv4-mapped IPv6 addresses (::ffff:a.b.c.d) are looked up as IPv4.
+// Any other IPv6 address returns ErrIPv6NotSupported, as ip2c.org only handles IPv4.
 func (api *IP2CAPI) CheckWithContext(ctx context.Context, ipAddress string) (*CheckResponseAPI, error) {
-	if net.ParseIP(ipAddress) == nil {
+	parsed := net.ParseIP(ipAddress)
+	if parsed == nil {
 		return nil, ErrInvalidIP
 	}
 
-	if isLocalHost(ipAddress) {
+	if parsed.IsLoopback() {
 		return nil, ErrLocalhost
 	}
 
-	req := restc.Get(ipAddress)
+	ipv4 := parsed.To4()
+	if ipv4 == nil {
+		return nil, ErrIPv6NotSupported
+	}
+
+	req := restc.Get(ipv4.String())
 	resp, err := api.client.ExecuteWithContext(ctx, req)
 	if err != nil {
 		return nil, ErrDoRequest(err)
@@ -87,11 +96,4 @@ func (api *IP2CAPI) CheckWithContext(ctx context.Context, ipAddress string) (*Ch
 	default:
 		return nil, ErrUnexpected
 	}
-}
-
-// Unexported functions
-
-func isLocalHost(ip string) bool {
-	parsed := net.ParseIP(ip)
-	return parsed != nil && parsed.IsLoopback()
 }

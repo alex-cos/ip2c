@@ -6,11 +6,12 @@
 [![License](https://img.shields.io/badge/License-MIT-green)](LICENSE)
 [![Go Report Card](https://goreportcard.com/badge/github.com/alex-cos/ip2c)](https://goreportcard.com/report/github.com/alex-cos/ip2c)
 
-
-A lightweight Go client for the **ip2c.org** IP geolocation API. This module allows you to quickly resolve an IPv4 or IPv6 address to its corresponding country code and country name. It supports customizable HTTP clients, timeouts, and context-based cancellation for full control over network requests.
+A lightweight Go client for the **ip2c.org** IP geolocation API. This module allows you to quickly resolve an IPv4 address to its corresponding country code and country name. It supports customizable HTTP clients, timeouts, and context-based cancellation for full control over network requests.
 
 Official Documentation is here:
 [about.ip2c.org](https://about.ip2c.org/#about)
+
+**IPv6 is not supported** because ip2c.org only handles IPv4. IPv6 addresses return `ip2c.ErrIPv6NotSupported`, except IPv4-mapped ones (`::ffff:a.b.c.d`), which are looked up as IPv4.
 
 ## Install
 
@@ -141,6 +142,8 @@ if err != nil {
     log.Println("localhost check not supported")
   case errors.Is(err, ip2c.ErrInvalidIP):
     log.Println("invalid IP address")
+  case errors.Is(err, ip2c.ErrIPv6NotSupported):
+    log.Println("IPv6 is not supported")
   case errors.Is(err, ip2c.ErrNotFound):
     log.Println("IP not found in database")
   default:

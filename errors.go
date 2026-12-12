@@ -15,6 +15,8 @@ var (
 	ErrLocalhost = errors.New("can't check localhost ipaddress")
 
 	ErrInvalidIP = errors.New("invalid IP address")
+
+	ErrIPv6NotSupported = errors.New("IPv6 addresses are not supported")
 )
 
 func ErrDoRequest(err error) error {

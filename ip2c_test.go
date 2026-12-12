@@ -2,12 +2,62 @@ package ip2c_test
 
 import (
 	"fmt"
+	"io"
+	"net/http"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/alex-cos/ip2c"
 	"github.com/stretchr/testify/assert"
 )
+
+type roundTripFunc func(*http.Request) (*http.Response, error)
+
+func (f roundTripFunc) RoundTrip(req *http.Request) (*http.Response, error) {
+	return f(req)
+}
+
+func TestCheckIPv6NotSupported(t *testing.T) {
+	t.Parallel()
+
+	api := ip2c.NewWithClient(&http.Client{
+		Transport: roundTripFunc(func(req *http.Request) (*http.Response, error) {
+			t.Errorf("unexpected request to %s", req.URL)
+			return nil, http.ErrHandlerTimeout
+		}),
+	})
+
+	for _, ip := range []string{"2001:4860:4860::8888", "fe80::1", "fd00::1", "::"} {
+		resp, err := api.Check(ip)
+		assert.ErrorIs(t, err, ip2c.ErrIPv6NotSupported, ip)
+		assert.Nil(t, resp, ip)
+	}
+
+	_, err := api.Check("::ffff:127.0.0.1")
+	assert.ErrorIs(t, err, ip2c.ErrLocalhost)
+}
+
+func TestCheckIPv4Mapped(t *testing.T) {
+	t.Parallel()
+
+	var path string
+	api := ip2c.NewWithClient(&http.Client{
+		Transport: roundTripFunc(func(req *http.Request) (*http.Response, error) {
+			path = req.URL.Path
+			return &http.Response{
+				StatusCode: http.StatusOK,
+				Body:       io.NopCloser(strings.NewReader("1;US;USA;United States")),
+			}, nil
+		}),
+	})
+
+	resp, err := api.Check("::ffff:8.8.8.8")
+	assert.Equal(t, "/8.8.8.8", path)
+	if assert.NoError(t, err) {
+		assert.Equal(t, "US", resp.CountryCode)
+	}
+}
 
 func TestCheck(t *testing.T) {
 	t.Parallel()
