@@ -13,6 +13,8 @@ Official Documentation is here:
 
 **IPv6 is not supported** because ip2c.org only handles IPv4. IPv6 addresses return `ip2c.ErrIPv6NotSupported`, except IPv4-mapped ones (`::ffff:a.b.c.d`), which are looked up as IPv4.
 
+**Only public addresses are sent to ip2c.org.** Loopback addresses return `ip2c.ErrLocalhost`. Private, link-local, multicast and unspecified IPv4 addresses return `ip2c.ErrNonPublicIP`.
+
 ## Install
 
 With Go installed, you can install with command line interface:
@@ -144,6 +146,8 @@ if err != nil {
     log.Println("invalid IP address")
   case errors.Is(err, ip2c.ErrIPv6NotSupported):
     log.Println("IPv6 is not supported")
+  case errors.Is(err, ip2c.ErrNonPublicIP):
+    log.Println("non-public IP address")
   case errors.Is(err, ip2c.ErrNotFound):
     log.Println("IP not found in database")
   default:

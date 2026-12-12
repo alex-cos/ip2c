@@ -38,6 +38,29 @@ func TestCheckIPv6NotSupported(t *testing.T) {
 	assert.ErrorIs(t, err, ip2c.ErrLocalhost)
 }
 
+func TestCheckNonPublicIP(t *testing.T) {
+	t.Parallel()
+
+	api := ip2c.NewWithClient(&http.Client{
+		Transport: roundTripFunc(func(req *http.Request) (*http.Response, error) {
+			t.Errorf("unexpected request to %s", req.URL)
+			return nil, http.ErrHandlerTimeout
+		}),
+	})
+
+	for _, ip := range []string{
+		"10.0.0.1", "172.16.0.1", "192.168.1.1", // private
+		"169.254.1.1",                  // link-local
+		"224.0.0.1", "239.255.255.250", // multicast
+		"0.0.0.0",         // unspecified
+		"::ffff:10.0.0.1", // IPv4-mapped private
+	} {
+		resp, err := api.Check(ip)
+		assert.ErrorIs(t, err, ip2c.ErrNonPublicIP, ip)
+		assert.Nil(t, resp, ip)
+	}
+}
+
 func TestCheckIPv4Mapped(t *testing.T) {
 	t.Parallel()
 

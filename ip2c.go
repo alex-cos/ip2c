@@ -58,6 +58,8 @@ func (api *IP2CAPI) Check(ipAddress string) (*CheckResponseAPI, error) {
 // CheckWithContext looks up the country of an IPv4 address.
 // IPv4-mapped IPv6 addresses (::ffff:a.b.c.d) are looked up as IPv4.
 // Any other IPv6 address returns ErrIPv6NotSupported, as ip2c.org only handles IPv4.
+// Loopback addresses return ErrLocalhost. Private, link-local, multicast and
+// unspecified addresses return ErrNonPublicIP. None of these are sent to ip2c.org.
 func (api *IP2CAPI) CheckWithContext(ctx context.Context, ipAddress string) (*CheckResponseAPI, error) {
 	parsed := net.ParseIP(ipAddress)
 	if parsed == nil {
@@ -71,6 +73,10 @@ func (api *IP2CAPI) CheckWithContext(ctx context.Context, ipAddress string) (*Ch
 	ipv4 := parsed.To4()
 	if ipv4 == nil {
 		return nil, ErrIPv6NotSupported
+	}
+
+	if ipv4.IsPrivate() || ipv4.IsLinkLocalUnicast() || ipv4.IsMulticast() || ipv4.IsUnspecified() {
+		return nil, ErrNonPublicIP
 	}
 
 	req := restc.Get(ipv4.String())

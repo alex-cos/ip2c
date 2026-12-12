@@ -17,6 +17,8 @@ var (
 	ErrInvalidIP = errors.New("invalid IP address")
 
 	ErrIPv6NotSupported = errors.New("IPv6 addresses are not supported")
+
+	ErrNonPublicIP = errors.New("can't check non-public IP address")
 )
 
 func ErrDoRequest(err error) error {
